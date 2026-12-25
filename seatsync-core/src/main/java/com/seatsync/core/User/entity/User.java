@@ -27,7 +27,7 @@ public class User {
     private String name;
 
 
-    @Column(nullable = false,unique = true,  length = 254)
+    @Column(nullable = false, unique = true, length = 254)
     private String email;
 
     @Column(nullable = false, length = 100)
@@ -37,9 +37,8 @@ public class User {
     @Column(nullable = false, length = 20)
     private Role role;
 
-
     @Column(nullable = false, updatable = false)
-    private Instant createdDate ;
+    private Instant createdAt;
 
 
 }

@@ -1,5 +1,6 @@
 package com.seatsync.core.User.service;
 
+import com.seatsync.core.User.dto.UserResponse;
 import com.seatsync.core.User.entity.User;
 import com.seatsync.core.User.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,5 +28,17 @@ public class UserService {
     public User getById(Long id) {
         return userRespository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User ID " + id + " not found"));
+    }
+
+
+    public UserResponse toResponse(User user) {
+
+        return new UserResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getRole(),
+                user.getCreatedAt()
+        );
     }
 }

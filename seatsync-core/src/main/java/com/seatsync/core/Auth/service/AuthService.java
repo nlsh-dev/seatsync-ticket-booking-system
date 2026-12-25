@@ -4,12 +4,17 @@ import com.seatsync.core.Auth.dto.AuthResponse;
 import com.seatsync.core.Auth.dto.LoginRequest;
 import com.seatsync.core.User.dto.UserRequest;
 import com.seatsync.core.User.dto.UserResponse;
+import com.seatsync.core.User.entity.User;
+import com.seatsync.core.User.entity.Role;
 import com.seatsync.core.User.repository.UserRepository;
 import com.seatsync.core.User.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Locale;
+import java.nio.charset.StandardCharsets;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +22,13 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
+
+
+
+
+
+
 
     public UserResponse register(UserRequest request) {
 
@@ -29,24 +41,32 @@ public class AuthService {
             );
         }
 
-        // TODO: Validate password length in bytes
-        // TODO: Hash password using PasswordEncoder
-        // TODO: Create User object
-        // TODO: Assign CUSTOMER role and creation timestamp
-        // TODO: Save user in MySQL
-        // TODO: Return UserResponse
+        if (request.getPassword()
+                .getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password is too long");
+        }
 
-        throw new UnsupportedOperationException(
-                "Registration not completed yet"
+        User user = new User();
+
+        user.setName(request.getName());
+        user.setEmail(email);
+
+        user.setPasswordHash(
+                passwordEncoder.encode(request.getPassword())
         );
+        user.setRole(Role.CUSTOMER);
+        user.setCreatedAt(Instant.now());
+
+        User savedUser = userRepository.save(user);
+
+        return userService.toResponse(savedUser);
     }
+
+
+
 
     public AuthResponse login(LoginRequest request) {
 
-        // TODO: Authenticate using AuthenticationManager
-        // TODO: Retrieve User
-        // TODO: Generate JWT
-        // TODO: Return AuthResponse
 
         throw new UnsupportedOperationException(
                 "Login not completed yet"
