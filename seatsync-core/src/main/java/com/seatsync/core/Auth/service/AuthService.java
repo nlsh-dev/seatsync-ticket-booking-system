@@ -8,8 +8,12 @@ import com.seatsync.core.User.entity.User;
 import com.seatsync.core.User.entity.Role;
 import com.seatsync.core.User.repository.UserRepository;
 import com.seatsync.core.User.service.UserService;
+import com.seatsync.core.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -23,6 +27,8 @@ public class AuthService {
     private final UserRepository userRepository;
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
 
 
 
@@ -67,9 +73,24 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
 
+        String email = request.getEmail().trim()
+                .toLowerCase(Locale.ROOT);
 
-        throw new UnsupportedOperationException(
-                "Login not completed yet"
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        email,
+                        request.getPassword()
+                )
+        );
+
+        User user = userService.getByEmail(email);
+
+        Jwt jwt = jwtService.generateToken(user);
+
+        return new AuthResponse(
+                jwt.getTokenValue(),
+                jwt.getExpiresAt(),
+                userService.toResponse(user)
         );
     }
 }
