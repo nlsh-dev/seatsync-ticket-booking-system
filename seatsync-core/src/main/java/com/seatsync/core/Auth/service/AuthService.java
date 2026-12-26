@@ -8,6 +8,7 @@ import com.seatsync.core.User.entity.User;
 import com.seatsync.core.User.entity.Role;
 import com.seatsync.core.User.repository.UserRepository;
 import com.seatsync.core.User.service.UserService;
+import com.seatsync.core.exception.DuplicateEmailException;
 import com.seatsync.core.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -36,13 +37,14 @@ public class AuthService {
 
 
 
+
     public UserResponse register(UserRequest request) {
 
         String email = request.getEmail().trim()
                 .toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException(
+            throw new DuplicateEmailException(
                     "Email already registered"
             );
         }
