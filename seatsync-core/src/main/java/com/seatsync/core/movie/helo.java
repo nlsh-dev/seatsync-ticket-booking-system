@@ -7,5 +7,5 @@ public class helo {
 
 
 
-    GsonBuilderUtils:hdbje e
+
 }
