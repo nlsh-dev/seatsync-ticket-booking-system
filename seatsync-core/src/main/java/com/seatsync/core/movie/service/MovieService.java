@@ -4,23 +4,28 @@ import com.seatsync.core.movie.dto.MovieRequest;
 import com.seatsync.core.movie.dto.MovieResponse;
 import com.seatsync.core.movie.entity.Movie;
 import com.seatsync.core.movie.repository.MovieRepository;
+
+import com.seatsync.core.show.repository.ShowRepository;
 import com.seatsync.core.exception.ResourceNotFoundException;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class MovieService {
 
     private final MovieRepository movieRepository;
+    private final ShowRepository showRepository;
 
-
-
-
-
-    //CREATE MOVIE
+    // CREATE MOVIE
     public MovieResponse createMovie(MovieRequest request) {
 
         Movie movie = new Movie();
@@ -37,14 +42,23 @@ public class MovieService {
         return toResponse(savedMovie);
     }
 
-
-
-    //UPDATE MOVIE
+    // UPDATE MOVIE
+    @Transactional
     public MovieResponse updateMovie(Long id, MovieRequest request) {
 
-        Movie movie = movieRepository.findById(id)
+        Movie movie = movieRepository.findLockedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Movie not found with id: " + id));
+
+        // PREVENT DURATION CHANGE IF SHOWS EXIST
+        if (!Objects.equals(movie.getDuration(), request.getDurationMinutes())
+                && showRepository.existsByMovieId(id)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Movie duration cannot be changed when shows already exist"
+            );
+        }
 
         movie.setTitle(request.getTitle());
         movie.setDescription(request.getDescription());
@@ -58,11 +72,7 @@ public class MovieService {
         return toResponse(updatedMovie);
     }
 
-
-
-
-
-    //GET MOVIE BY ID
+    // GET MOVIE BY ID
     public MovieResponse getMovie(Long id) {
 
         Movie movie = movieRepository.findById(id)
@@ -72,11 +82,7 @@ public class MovieService {
         return toResponse(movie);
     }
 
-
-
-
-
-    //GET ALL MOVIES
+    // GET ALL MOVIES
     public List<MovieResponse> getMovies() {
 
         return movieRepository.findAll()
@@ -85,11 +91,7 @@ public class MovieService {
                 .toList();
     }
 
-
-
-
-
-    //GOES  TO  RESPONSE
+    // CONVERT TO RESPONSE
     private MovieResponse toResponse(Movie movie) {
 
         return new MovieResponse(

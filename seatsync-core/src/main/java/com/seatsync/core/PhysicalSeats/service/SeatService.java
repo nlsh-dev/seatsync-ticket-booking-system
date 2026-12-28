@@ -6,6 +6,7 @@ import com.seatsync.core.PhysicalSeats.dto.SeatResponse;
 import com.seatsync.core.PhysicalSeats.entity.Seat;
 import com.seatsync.core.PhysicalSeats.repository.SeatRepository;
 
+import com.seatsync.core.theatre.entity.Theatre;
 import com.seatsync.core.theatre.repository.TheatreRepository;
 import com.seatsync.core.exception.ResourceNotFoundException;
 
@@ -35,10 +36,9 @@ public class SeatService {
             Long theatreId,
             SeatBatchRequest request) {
 
-        if (!theatreRepository.existsById(theatreId)) {
-            throw new ResourceNotFoundException(
-                    "Theatre not found with id: " + theatreId);
-        }
+        Theatre theatre = theatreRepository.findByIdForUpdate(theatreId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Theatre not found with id: " + theatreId));
 
         List<Seat> seats = new ArrayList<>();
         Set<String> seatNumbers = new HashSet<>();
@@ -49,12 +49,14 @@ public class SeatService {
                     .trim()
                     .toUpperCase(Locale.ROOT);
 
+            // CHECK DUPLICATES IN REQUEST
             if (!seatNumbers.add(seatNumber)) {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
                         "Duplicate seat number: " + seatNumber);
             }
 
+            // CHECK DUPLICATES IN DATABASE
             if (seatRepository.existsByTheatreIdAndSeatNumber(
                     theatreId, seatNumber)) {
 
@@ -63,9 +65,10 @@ public class SeatService {
                         "Seat already exists: " + seatNumber);
             }
 
+            // CREATE SEAT
             Seat seat = new Seat();
 
-            seat.setTheatreId(theatreId);
+            seat.setTheatre(theatre);
             seat.setSeatNumber(seatNumber);
             seat.setSeatType(seatRequest.getSeatType());
 
@@ -80,6 +83,7 @@ public class SeatService {
     }
 
     // GET SEATS BY THEATRE ID
+    @Transactional(readOnly = true)
     public List<SeatResponse> getSeats(Long theatreId) {
 
         if (!theatreRepository.existsById(theatreId)) {
@@ -98,7 +102,7 @@ public class SeatService {
 
         return new SeatResponse(
                 seat.getId(),
-                seat.getTheatreId(),
+                seat.getTheatre().getId(),
                 seat.getSeatNumber(),
                 seat.getSeatType()
         );
